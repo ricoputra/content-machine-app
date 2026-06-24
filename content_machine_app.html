@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Content Machine — AI Generator v3.0</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bk:#060606;--bk2:#0C0C0C;--bk3:#141414;--bk4:#1C1C1C;
+  --g:#C9A84C;--gl:#E8D08A;--gd:rgba(201,168,76,.15);
+  --w:rgba(250,250,250,1);--w75:rgba(250,250,250,.75);--w45:rgba(250,250,250,.68);--w15:rgba(250,250,250,.30);
+  --bd:rgba(250,250,250,.07);--green:#2DB56A;--red:#E8271A;--purple:#7B4FD8;--cyan:#00C4E8;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bk);color:var(--w);font-family:'DM Sans',sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bk3)}::-webkit-scrollbar-thumb{background:rgba(201,168,76,.3);border-radius:2px}
+
+/* ── HEADER ── */
+.header{background:var(--bk2);border-bottom:1px solid var(--gd);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.hlogo{font-family:'DM Mono',monospace;font-size:15px;letter-spacing:.18em;color:var(--gl)}
+.hbadge{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.15em;background:rgba(201,168,76,.1);color:var(--g);border:1px solid var(--gd);padding:3px 8px;border-radius:3px;margin-left:10px}
+.hright{display:flex;align-items:center;gap:8px}
+.hprogress{display:flex;gap:3px}
+.hpdot{width:14px;height:3px;border-radius:2px;background:rgba(201,168,76,.15);transition:background .2s}
+.hpdot.on{background:var(--g)}
+.hset-btn{background:transparent;border:1px solid var(--bd);color:var(--w45);padding:6px 12px;border-radius:5px;cursor:pointer;font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.12em;transition:all .15s}
+.hset-btn:hover{border-color:var(--gd);color:var(--g)}
+
+/* ── SETTINGS PANEL ── */
+.settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.settings-overlay.open{opacity:1;pointer-events:all}
+.settings-panel{background:var(--bk2);border:1px solid var(--gd);border-bottom:none;border-radius:14px 14px 0 0;padding:28px 28px 40px;width:100%;max-width:560px;transform:translateY(100%);transition:transform .25s cubic-bezier(.16,1,.3,1)}
+.settings-overlay.open .settings-panel{transform:translateY(0)}
+.sp-title{font-family:'DM Mono',monospace;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--g);margin-bottom:20px}
+.sp-section{margin-bottom:18px}
+.sp-label{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--w45);margin-bottom:6px;display:block}
+.sp-input{width:100%;background:var(--bk3);border:1px solid var(--bd);border-radius:7px;padding:10px 13px;color:var(--w);font-family:'DM Mono',monospace;font-size:15px;outline:none;transition:border .15s}
+.sp-input:focus{border-color:rgba(201,168,76,.4)}
+.sp-hint{font-size:14px;color:var(--w45);margin-top:5px;line-height:1.5}
+.sp-save{width:100%;padding:12px;background:var(--g);color:#000;font-family:'DM Mono',monospace;font-size:13px;letter-spacing:.18em;font-weight:700;border:none;border-radius:7px;cursor:pointer;margin-top:8px;transition:background .15s}
+.sp-save:hover{background:var(--gl)}
+.sp-close{background:transparent;border:none;color:var(--w45);font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.12em;cursor:pointer;width:100%;padding:10px;margin-top:6px}
+.sp-key-status{display:flex;align-items:center;gap:8px;font-family:'DM Mono',monospace;font-size:13px;padding:8px 12px;border-radius:6px;margin-top:8px}
+.sp-key-status.set{background:rgba(45,181,106,.1);border:1px solid rgba(45,181,106,.25);color:var(--green)}
+.sp-key-status.unset{background:rgba(232,39,26,.08);border:1px solid rgba(232,39,26,.2);color:#FF8070}
+
+/* ── MAIN ── */
+.main{max-width:860px;margin:0 auto;padding:22px 18px 100px}
+
+/* ── MODE TABS ── */
+.modes{display:flex;gap:6px;margin-bottom:14px}
+.mode-btn{flex:1;padding:10px 8px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;border-radius:7px;border:1px solid var(--bd);background:var(--bk2);color:var(--w45);cursor:pointer;transition:all .15s;text-align:center}
+.mode-btn.active-a{border-color:var(--g);background:rgba(201,168,76,.08);color:var(--g)}
+.mode-btn.active-c{border-color:#7B4FD8;background:rgba(123,79,216,.08);color:#B89EFF}
+.mode-btn.active-m{border-color:var(--cyan);background:rgba(0,196,232,.08);color:var(--cyan)}
+
+/* ── CARD ── */
+.card{background:var(--bk2);border:1px solid var(--bd);border-radius:12px;padding:20px 22px;margin-bottom:12px}
+.card-title{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--g);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card-note{font-size:14px;color:rgba(201,168,76,.75);font-weight:400;font-family:'DM Mono',monospace;letter-spacing:.08em}
+
+/* ── FORM ELEMENTS ── */
+.lbl{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--w45);margin-bottom:5px;display:block}
+.inp{width:100%;background:var(--bk3);border:1px solid var(--bd);border-radius:7px;padding:10px 13px;color:var(--w);font-family:'DM Sans',sans-serif;font-size:17px;outline:none;transition:border .15s}
+.inp:focus{border-color:rgba(201,168,76,.4)}
+.sel{width:100%;background:var(--bk3);border:1px solid var(--bd);border-radius:7px;padding:10px 13px;color:var(--w);font-family:'DM Sans',sans-serif;font-size:17px;outline:none;cursor:pointer;transition:border .15s;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23C9A84C' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.sel:focus{border-color:rgba(201,168,76,.4)}
+.ta{width:100%;background:var(--bk3);border:1px solid var(--bd);border-radius:7px;padding:10px 13px;color:var(--w);font-family:'DM Sans',sans-serif;font-size:17px;outline:none;resize:vertical;min-height:64px;line-height:1.65;transition:border .15s}
+.ta:focus{border-color:rgba(201,168,76,.4)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px}
+.field{margin-bottom:12px}
+.field:last-child{margin-bottom:0}
+
+/* ── SCENARIO CARDS ── */
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.sc-card{background:var(--bk3);border:1px solid var(--bd);border-radius:8px;padding:11px 13px;cursor:pointer;transition:all .18s}
+.sc-card:hover{border-color:rgba(201,168,76,.3);transform:translateY(-1px)}
+.sc-card.active{border-color:var(--current-color,var(--g));background:rgba(201,168,76,.08)}
+.sc-top{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.sc-emoji{font-size:20px}
+.sc-name{font-size:16px;font-weight:600}
+.sc-desc{font-size:14.5px;color:var(--w45);line-height:1.45}
+.sc-tags{display:flex;gap:4px;margin-top:7px;flex-wrap:wrap}
+.sc-tag{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.08em;background:rgba(201,168,76,.12);color:rgba(201,168,76,.85);padding:2px 6px;border-radius:3px}
+
+/* ── ANGLE PICKER ── */
+.angle-search{width:100%;background:var(--bk3);border:1px solid var(--bd);border-radius:7px;padding:9px 13px;color:var(--w);font-family:'DM Sans',sans-serif;font-size:16px;outline:none;margin-bottom:9px}
+.angle-search:focus{border-color:rgba(201,168,76,.4)}
+.cat-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+.cat-btn{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 9px;border-radius:99px;cursor:pointer;border:1px solid rgba(250,250,250,.1);background:transparent;color:var(--w45);transition:all .12s}
+.cat-btn.active{border-color:var(--cat-col);background:rgba(0,0,0,.2);color:var(--cat-col)}
+.angle-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:200px;overflow-y:auto;padding-right:2px}
+.a-card{background:var(--bk3);border:1px solid var(--bd);border-radius:7px;padding:8px 11px;cursor:pointer;transition:all .12s}
+.a-card:hover{border-color:rgba(250,250,250,.12)}
+.a-card.sel{border-color:var(--a-col)}
+.a-num{font-family:'DM Mono',monospace;font-size:12px;display:flex;align-items:center;gap:5px;margin-bottom:3px}
+.a-cat{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:1px 5px;border-radius:3px}
+.a-text{font-size:14.5px;color:var(--w75);line-height:1.4}
+.angle-selected{margin-top:8px;padding:7px 11px;background:rgba(201,168,76,.07);border:1px solid var(--gd);border-radius:6px;font-family:'DM Mono',monospace;font-size:14px;color:var(--gl)}
+
+/* ── STYLE GRID ── */
+.style-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.style-card{background:var(--bk3);border:1px solid var(--bd);border-radius:8px;overflow:hidden;cursor:pointer;transition:all .12s}
+.style-card:hover{border-color:rgba(250,250,250,.12)}
+.style-card.sel{border-color:var(--g);box-shadow:0 0 0 1px rgba(201,168,76,.2)}
+.style-preview{height:36px;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:20px;font-weight:700}
+.style-info{padding:7px 10px}
+.style-id{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.style-desc{font-size:13px;color:var(--w45);line-height:1.35}
+.style-dots{display:flex;gap:4px;margin-top:5px}
+.style-dot{width:10px;height:10px;border-radius:2px}
+
+/* ── HOOK LIST ── */
+.hook-list{display:flex;flex-direction:column;gap:5px;max-height:260px;overflow-y:auto}
+.hook-card{background:var(--bk3);border:1px solid var(--bd);border-radius:8px;padding:10px 13px;cursor:pointer;transition:all .12s}
+.hook-card:hover{border-color:rgba(250,250,250,.12)}
+.hook-card.sel{background:rgba(201,168,76,.07);border-color:var(--g)}
+.hook-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.hook-id{font-family:'DM Mono',monospace;font-size:13px;font-weight:700;color:var(--g)}
+.hook-name{font-size:16px;font-weight:600;margin-left:8px}
+.hook-tpl{font-family:'DM Mono',monospace;font-size:14px;color:var(--gl);line-height:1.5;margin-bottom:3px}
+.hook-best{font-size:14px;color:var(--w45)}
+.hook-check{font-family:'DM Mono',monospace;font-size:11px;color:var(--g)}
+
+/* ── PILLS ── */
+.pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.pill{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.08em;padding:4px 10px;border-radius:99px;border:1px solid var(--bd);color:var(--w45);background:rgba(250,250,250,.03);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:all .15s}
+.pill.ok{background:rgba(0,0,0,.2);color:var(--pill-col,var(--g));border-color:rgba(0,0,0,.1)}
+
+/* ── GENERATE BUTTON ── */
+.gen-btn{width:100%;padding:14px;font-family:'DM Mono',monospace;font-size:14px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;border-radius:8px;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .15s}
+.gen-btn.ready{background:var(--g);color:#000}
+.gen-btn.ready:hover{background:var(--gl)}
+.gen-btn.disabled{background:rgba(201,168,76,.12);color:rgba(201,168,76,.3);cursor:not-allowed}
+.gen-btn.loading{background:rgba(201,168,76,.2);color:rgba(201,168,76,.5);cursor:not-allowed}
+.gen-hint{text-align:center;font-family:'DM Mono',monospace;font-size:13px;color:var(--w45);margin-top:7px;letter-spacing:.06em}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:13px;height:13px;border-radius:50%;border:2px solid rgba(0,0,0,.2);border-top-color:#000;animation:spin .7s linear infinite}
+
+/* ── OUTPUT ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.out-card{border-radius:12px;overflow:hidden;margin-bottom:12px;animation:fadeUp .3s ease forwards}
+.out-head{padding:11px 18px;display:flex;align-items:center;justify-content:space-between}
+.out-label{font-family:'DM Mono',monospace;font-size:13px;letter-spacing:.15em;text-transform:uppercase}
+.out-actions{display:flex;gap:6px;align-items:center}
+.copy-btn{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:5px;cursor:pointer;transition:all .15s}
+.copy-btn.canva-copy{background:rgba(123,79,216,.1);border:1px solid rgba(123,79,216,.35);color:#B89EFF}
+.copy-btn.canva-copy.done{background:rgba(45,181,106,.12);border-color:rgba(45,181,106,.35);color:var(--green)}
+.copy-btn.caption-copy{background:rgba(201,168,76,.08);border:1px solid var(--gd);color:var(--g)}
+.copy-btn.caption-copy.done{background:rgba(45,181,106,.12);border-color:rgba(45,181,106,.35);color:var(--green)}
+.open-canva{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border-radius:5px;cursor:pointer;background:rgba(86,59,252,.12);border:1px solid rgba(86,59,252,.35);color:#8B7FFF;text-decoration:none;display:inline-flex;align-items:center;gap:5px;transition:all .15s}
+.open-canva:hover{background:rgba(86,59,252,.2)}
+.out-body{padding:16px 18px;font-family:'DM Mono',monospace;font-size:15px;line-height:1.85;white-space:pre-wrap;word-break:break-word;max-height:380px;overflow-y:auto}
+
+/* ── RESET ACTIONS ── */
+.reset-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.reset-btn{font-family:'DM Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:8px 16px;border-radius:6px;cursor:pointer;transition:all .15s}
+.reset-btn.secondary{border:1px solid var(--bd);background:transparent;color:var(--w45)}
+.reset-btn.primary{border:1px solid var(--gd);background:rgba(201,168,76,.07);color:var(--g)}
+
+/* ── ERROR ── */
+.err-box{background:rgba(232,39,26,.08);border:1px solid rgba(232,39,26,.25);border-radius:8px;padding:13px 16px;color:#FF8070;font-size:16px;font-family:'DM Mono',monospace;margin-bottom:12px}
+
+/* ── AI MODE BANNER ── */
+.ai-banner{background:rgba(123,79,216,.07);border:1px solid rgba(123,79,216,.2);border-radius:8px;padding:11px 14px;margin-bottom:12px;font-size:16px;color:rgba(250,250,250,.65);line-height:1.6}
+.ai-banner strong{color:#B89EFF}
+
+@media(max-width:600px){
+  .header{padding:12px 16px}.main{padding:16px 12px 100px}
+  .row3,.row2{grid-template-columns:1fr}.sc-grid,.style-grid{grid-template-columns:1fr}
+  .angle-grid{grid-template-columns:1fr}.modes{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<!-- SETTINGS OVERLAY -->
+<div class="settings-overlay" id="settingsOverlay" onclick="if(event.target===this)closeSettings()">
+  <div class="settings-panel">
+    <div class="sp-title">⚙ Pengaturan</div>
+
+    <div class="sp-section">
+      <label class="sp-label">Claude API Key</label>
+      <input type="password" class="sp-input" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off">
+      <div class="sp-hint">Dapatkan API key di <strong>console.anthropic.com</strong> → API Keys. Biaya ~Rp 1-2 per generate. Key disimpan di browser kamu saja, tidak dikirim ke mana pun selain Anthropic.</div>
+      <div class="sp-key-status" id="keyStatus">
+        <span id="keyStatusIcon">○</span>
+        <span id="keyStatusText">API key belum diset</span>
+      </div>
+    </div>
+
+    <div class="sp-section">
+      <label class="sp-label">Handle Instagram</label>
+      <input type="text" class="sp-input" id="handleInput" placeholder="@wealthymindset88" value="@wealthymindset88">
+      <div class="sp-hint">Handle ini akan muncul di slide terakhir carousel dan hashtag caption.</div>
+    </div>
+
+    <div class="sp-section">
+      <label class="sp-label">Canva AI URL</label>
+      <input type="text" class="sp-input" id="canvaUrlInput" value="https://www.canva.com/create/instagram-posts/" placeholder="https://www.canva.com/create/...">
+      <div class="sp-hint">URL yang dibuka tombol "Buka Canva AI". Default mengarah ke template Instagram posts di Canva.</div>
+    </div>
+
+    <button class="sp-save" onclick="saveSettings()">Simpan Pengaturan</button>
+    <button class="sp-close" onclick="closeSettings()">Tutup</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="header">
+  <div style="display:flex;align-items:center">
+    <span class="hlogo">⚡ CONTENT MACHINE</span>
+    <span class="hbadge">v3.0</span>
+  </div>
+  <div class="hright">
+    <div class="hprogress">
+      <div class="hpdot" id="p1"></div>
+      <div class="hpdot" id="p2"></div>
+      <div class="hpdot" id="p3"></div>
+      <div class="hpdot" id="p4"></div>
+      <div class="hpdot" id="p5"></div>
+    </div>
+    <button class="hset-btn" onclick="openSettings()">⚙ API Key</button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- NO KEY WARNING -->
+  <div id="noKeyBanner" style="display:none;background:rgba(232,39,26,.08);border:1px solid rgba(232,39,26,.2);border-radius:8px;padding:11px 16px;margin-bottom:12px;font-family:'DM Mono',monospace;font-size:14px;color:#FF8070;letter-spacing:.06em">
+    ⚠ Claude API key belum diset. Klik <strong style="cursor:pointer;text-decoration:underline" onclick="openSettings()">⚙ API Key</strong> di pojok kanan atas untuk memasukkan key kamu.
+  </div>
+
+  <!-- MODE TABS -->
+  <div class="modes">
+    <button class="mode-btn active-a" id="modeA" onclick="setMode('A')">🗂 Pilih Skenario</button>
+    <button class="mode-btn" id="modeC" onclick="setMode('C')">✨ AI Auto-Generate</button>
+    <button class="mode-btn" id="modeM" onclick="setMode('M')">⚙ Custom Manual</button>
+  </div>
+
+  <!-- ═══════ MODE A: SCENARIOS ═══════ -->
+  <div id="modeASection">
+    <div class="card">
+      <div class="card-title">01 Pilih Skenario — semua field auto-terisi</div>
+      <div class="sc-grid" id="scenarioGrid"></div>
+    </div>
+
+    <!-- Format row for scenario mode -->
+    <div class="card">
+      <div class="card-title">02 Format <span class="card-note">— sesuaikan jika perlu</span></div>
+      <div class="row3">
+        <div class="field"><label class="lbl">Topik</label><input class="inp" id="scTopik" placeholder="Topik auto-terisi saat pilih skenario" oninput="updatePills();updateGenButton()"></div>
+        <div class="field"><label class="lbl">Format</label>
+          <select class="sel" id="scFormat"><option value="FEED">Feed 1080×1080</option><option value="REELS">Reels 1080×1920</option></select>
+        </div>
+        <div class="field"><label class="lbl">Slide</label>
+          <select class="sel" id="scJumlah"><option value="8">8 slides</option><option value="9">9 slides</option><option value="10">10 slides</option></select>
+        </div>
+      </div>
+      <div class="row2" style="margin-top:0">
+        <div class="field"><label class="lbl">Contoh Kasus <span class="card-note">auto-terisi</span></label><textarea class="ta" id="scKasus" oninput="updatePills();updateGenButton()"></textarea></div>
+        <div class="field"><label class="lbl">Isu Terkini <span class="card-note">auto-terisi</span></label><textarea class="ta" id="scIsu"></textarea></div>
+      </div>
+    </div>
+
+    <!-- Angle/Style/Hook for scenario (pre-selected, adjustable) -->
+    <div id="scSelectors"></div>
+  </div>
+
+  <!-- ═══════ MODE C: AI AUTO ═══════ -->
+  <div id="modeCSection" style="display:none">
+    <div class="card">
+      <div class="card-title">01 Topik Saja — AI urus sisanya</div>
+      <div class="ai-banner"><strong>Mode ini:</strong> Cukup ketik topik + pilih format. AI akan otomatis generate contoh kasus, isu terkini, pilih angle, visual style, dan hook formula yang paling cocok.</div>
+      <div class="field"><label class="lbl">Topik Konten *</label><input class="inp" id="aiTopik" placeholder="cth: Cara mulai invest dari gaji UMR Jakarta" oninput="updatePills();updateGenButton()"></div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Format</label>
+          <select class="sel" id="aiFormat"><option value="FEED">Feed 1080×1080</option><option value="REELS">Reels 1080×1920</option></select>
+        </div>
+        <div class="field"><label class="lbl">Slide</label>
+          <select class="sel" id="aiJumlah"><option value="8">8 slides</option><option value="9">9 slides</option><option value="10">10 slides</option></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ MODE M: CUSTOM ═══════ -->
+  <div id="modeMSection" style="display:none">
+    <div class="card">
+      <div class="card-title">01 Input Manual</div>
+      <div class="row3">
+        <div class="field"><label class="lbl">Topik *</label><input class="inp" id="mTopik" placeholder="Topik konten..." oninput="updatePills();updateGenButton()"></div>
+        <div class="field"><label class="lbl">Format</label>
+          <select class="sel" id="mFormat"><option value="FEED">Feed 1080×1080</option><option value="REELS">Reels 1080×1920</option></select>
+        </div>
+        <div class="field"><label class="lbl">Slide</label>
+          <select class="sel" id="mJumlah"><option value="8">8 slides</option><option value="9">9 slides</option><option value="10">10 slides</option></select>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Contoh Kasus *</label><textarea class="ta" id="mKasus" placeholder="Nama, usia, situasi, angka spesifik..." oninput="updatePills();updateGenButton()"></textarea></div>
+        <div class="field"><label class="lbl">Isu Terkini</label><textarea class="ta" id="mIsu" placeholder="Konteks ekonomi/sosial 2026..."></textarea></div>
+      </div>
+    </div>
+    <div id="mSelectors"></div>
+  </div>
+
+  <!-- ═══════ GENERATE ═══════ -->
+  <div class="card" id="generateCard">
+    <div class="card-title" id="genStepLabel">05 Generate</div>
+    <div class="pills" id="pillsRow"></div>
+    <button class="gen-btn disabled" id="genBtn" onclick="generate()">⚡ Generate Canva Prompt + Caption</button>
+    <div class="gen-hint" id="genHint">Set API key dan lengkapi field untuk memulai</div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="err-box" id="errBox" style="display:none"></div>
+
+  <!-- OUTPUT -->
+  <div id="outputArea"></div>
+
+</div>
+
+<script>
+// ─── DATA ─────────────────────────────────────────────────────────────────────
+
+const SCENARIOS = [
+  { id:"s01",emoji:"💰",color:"#C9A84C",label:"Gaji UMR, Mau Invest",
+    topik:"Cara mulai investasi dari gaji UMR",
+    kasus:"Rini, 26 tahun, gaji Rp5.2 juta. Tiap bulan bilang gak ada sisa buat invest. Tapi langganan bulanannya Rp680rb: Netflix, Spotify, GoPay Later. Tanggal 20 sudah minta advance ke teman.",
+    isu:"Survei OJK 2026: 73% pekerja bergaji di bawah Rp7 juta tidak punya instrumen investasi apapun. Inflasi 4.76% terus makan daya beli.",
+    angle:"51",style:"A",hook:"F5" },
+  { id:"s02",emoji:"😬",color:"#E8271A",label:"Gaji 30 Juta Masih Bokek",
+    topik:"Lifestyle inflation dan kenapa gaji naik tidak terasa",
+    kasus:"Bagas, 31 tahun, gaji naik dari Rp12 juta ke Rp28 juta. Setahun kemudian: cicilan mobil baru Rp4.2 juta/bulan, apartemen upgrade Rp6 juta/bulan. Tabungan? Sama kayak dulu.",
+    isu:"McKinsey 2026: 67% profesional Indonesia yang naik jabatan mengalami lifestyle inflation yang menghabiskan 80-100% kenaikan gaji dalam 6 bulan pertama.",
+    angle:"69",style:"B",hook:"F5" },
+  { id:"s03",emoji:"🚨",color:"#E8271A",label:"Siap-Siap PHK Gelombang 2",
+    topik:"Persiapan finansial menghadapi ancaman PHK 2026",
+    kasus:"Dito, 29 tahun, kerja di startup fintech. 30 teman kena PHK bulan lalu. Runway-nya 6 minggu. Cicilan motor + HP + kartu kredit: Rp3.8 juta/bulan. Side income: nol.",
+    isu:"PHK gelombang 2: GoTo PHK 1.300 karyawan Q4 2025, Grab restrukturisasi, beberapa startup lokal tutup. Sektor manufaktur: PHK naik 34% Q1 2026.",
+    angle:"73",style:"C",hook:"F6" },
+  { id:"s04",emoji:"💸",color:"#2DB56A",label:"Rupiah Melemah, Uang Habis",
+    topik:"Cara lindungi nilai uang saat rupiah melemah",
+    kasus:"Pak Budi nabung Rp100 juta sejak 2016 di tabungan biasa. Nominalnya masih Rp100 juta. Tapi daya belinya sekarang setara Rp71 juta di 2016 — inflasi makan Rp29 juta tanpa kelihatan.",
+    isu:"Rupiah 2020: Rp14.000/USD. 2026: Rp18.000+/USD. Bunga tabungan: 1-2%/tahun. Inflasi: 4.76%.",
+    angle:"91",style:"E",hook:"F10" },
+  { id:"s05",emoji:"🤖",color:"#7B4FD8",label:"AI Passive Income Setup",
+    topik:"Membangun passive income dengan Instagram Agent dan AI",
+    kasus:"Gue setup Instagram Agent 1 weekend: Claude AI nulis caption, Meta API publish ke IG, GitHub Actions jadwalkan gratis. Biaya: Rp65rb/bulan. Bulan pertama: Rp340rb komisi. Bulan ke-4: Rp1.8 juta.",
+    isu:"2026: 73% sudah coba AI tools tapi hanya 18% yang berhasil monetisasi. Gap-nya bukan di akses — di strategi eksekusi.",
+    angle:"107",style:"D",hook:"F5" },
+  { id:"s06",emoji:"⚡",color:"#F07020",label:"Side Hustle Tanpa Burnout",
+    topik:"Membangun side income sambil kerja kantoran 9-5",
+    kasus:"Anton vs Bella mulai side hustle bersamaan. Anton kerja sampai jam 2 pagi, burnout bulan ke-3. Bella: 1.5 jam tiap pagi, konsisten. Bulan ke-12: Rp3.2 juta/bulan sambil masih kerja penuh.",
+    isu:"McKinsey: orang dengan 3+ sumber income 4x lebih tahan terhadap guncangan ekonomi.",
+    angle:"70",style:"A",hook:"F2" },
+  { id:"s07",emoji:"🎓",color:"#00C4E8",label:"First Paycheck Gen-Z",
+    topik:"Cara kelola gaji pertama buat anak baru kerja",
+    kasus:"Alya, 22 tahun, gaji Rp4.8 juta. Minggu pertama: sepatu baru Rp800rb, makan di luar Rp120rb/hari, bayar kos. Tanggal 18 sudah minus Rp400rb.",
+    isu:"Survei 2026: 67% pekerja Gen-Z habiskan gaji dalam 15 hari pertama. Rata-rata tabungan pekerja baru usia 22-25: Rp0.",
+    angle:"77",style:"C",hook:"F1" },
+  { id:"s08",emoji:"✈️",color:"#00C4E8",label:"Remote Work dari Jogja",
+    topik:"Cara kerja remote dan dapat klien internasional dari Indonesia",
+    kasus:"Rio, 29 tahun, ex-agensi Jakarta gaji Rp8 juta. Resign 2024, freelance Figma dari Jogja. Klien Singapura bayar SGD. Sewa kos: Rp1.5 juta/bulan. Net income: lebih dari sewaktu di Jakarta.",
+    isu:"40 juta orang jalani remote work 2026. Cost of living Jogja vs Jakarta: selisih 60%. Wise: transaksi Indonesia naik 340%.",
+    angle:"95",style:"F",hook:"F5" },
+  { id:"s09",emoji:"💡",color:"#B89EFF",label:"AI Tools Hasilkan Uang",
+    topik:"Monetisasi AI tools untuk pekerja Indonesia",
+    kasus:"Reza, freelance writer. Sebelum Claude AI: 4 artikel/bulan @ Rp500rb = Rp2 juta. Sesudah: 15 artikel/bulan @ Rp650rb = Rp9.75 juta. Jam kerja lebih sedikit.",
+    isu:"57% recruiter Indonesia mulai filter kandidat dengan AI tools experience di 2026.",
+    angle:"99",style:"D",hook:"F5" },
+  // ── NEW PILLAR SCENARIOS ─────────────────────────────────────────────────
+  { id:"s11",emoji:"🧠",color:"#00C4E8",label:"Prompt AI yang Efektif",
+    topik:"Cara nulis prompt AI yang dapet hasil 10x lebih bagus",
+    kasus:"Budi, 28 tahun, manajer marketing. Pakai ChatGPT tiap hari tapi hasilnya generik dan butuh banyak edit. Setelah belajar prompt yang benar — role assignment, konteks spesifik, format output — waktu edit turun dari 45 menit ke 5 menit per konten.",
+    isu:"2026: 57% pekerja Indonesia sudah pakai AI tools tapi 78% belum tahu cara nulis prompt yang efektif. Gap ini yang bikin hasilnya biasa aja.",
+    angle:"111",style:"A",hook:"F5" },
+  { id:"s12",emoji:"📚",color:"#2DB56A",label:"Investasi & FIRE Indonesia",
+    topik:"FIRE movement untuk pekerja Indonesia — bebas finansial sebelum 45",
+    kasus:"Sinta, 27 tahun, gaji Rp8 juta, pengeluaran Rp5 juta/bulan. Kalau invest Rp3 juta/bulan di reksa dana indeks (asumsi 12%/tahun), dia bisa reach FIRE number Rp1.5 miliar dalam 18 tahun — pensiun usia 45 dengan passive income Rp5 juta/bulan.",
+    isu:"OJK 2026: 69% pekerja Indonesia belum pernah invest satu rupiah pun. Inflasi 4.76% tiap tahun memperparah gap antara yang invest dan yang tidak.",
+    angle:"119",style:"B",hook:"F3" },
+  { id:"s13",emoji:"👨‍👩‍👧",color:"#F07020",label:"Keuangan Keluarga",
+    topik:"Cara manage keuangan rumah tangga tanpa ribut sama pasangan",
+    kasus:"Andi dan Rini, nikah 2 tahun, dual income Rp18 juta. Gak pernah serius bahas uang bareng. Setelah setup joint account + rekening masing-masing + sinking fund liburan — mereka berhenti berantem soal uang dan tabungan naik 3x dalam 6 bulan.",
+    isu:"Survey 2026: topik uang jadi penyebab pertengkaran #1 pasangan muda Indonesia. 63% pasangan tidak punya rencana keuangan bersama tertulis.",
+    angle:"121",style:"E",hook:"F5" },
+  { id:"s14",emoji:"🧒",color:"#B89EFF",label:"Ajarkan Anak Soal Uang",
+    topik:"Cara ajarkan literasi finansial ke anak sejak dini — panduan per usia",
+    kasus:"Maya, ibu 2 anak (usia 6 dan 9). Mulai sistem 3 celengan: 50% jajan + 30% nabung + 20% berbagi. Dalam 3 bulan, anaknya bisa nolak beli mainan impulsif sendiri dan nabung cukup buat beli Lego yang diinginkan — tanpa drama.",
+    isu:"Penelitian 2026: kebiasaan finansial terbentuk sebelum usia 7 tahun. Orang tua yang ajarkan uang sejak dini punya anak dengan literasi finansial 40% lebih tinggi saat dewasa.",
+    angle:"127",style:"F",hook:"F5" },
+  { id:"s10",emoji:"🔮",color:"#B89EFF",label:"Masa Depan Kerja & AI",
+    topik:"Mempersiapkan karier di era otomatisasi AI 2026",
+    kasus:"Hendra, data analyst, 28 tahun. Bagian input data di-automate oleh AI di kantornya. Dia shifting ke business judgment dan storytelling data. Posisi makin diperlukan, salary naik 40%.",
+    isu:"WEF 2026: AI akan ciptakan 97 juta pekerjaan baru global — lebih dari yang dihilangkan.",
+    angle:"87",style:"D",hook:"F4" },
+];
+
+const ANGLES = [
+  // ── EVERGREEN: Gerakan Uang / Money Moves (01–03) ──────────────────────
+  {n:"01",c:"Gerakan Uang",t:"5 cara buat uang kamu bergerak sendiri — investasi, afiliasi, konten otomatis, DCA, reinvest dividen"},
+  {n:"02",c:"Gerakan Uang",t:"Uang yang diam = uang yang hilang: breakdown lengkap passive income stream yang bisa dimulai dari nol"},
+  {n:"03",c:"Gerakan Uang",t:"Dari Rp200K/bulan ke Rp2 juta/tahun tanpa kerja tambahan — ini matematikanya yang jarang dijelaskan"},
+  // ── EVERGREEN: Mindset Kaya / Wealthy Mindset (04–06) ─────────────────
+  {n:"04",c:"Mindset Kaya",t:"Orang kaya vs orang miskin bukan soal gaji — ini 6 perbedaan cara pikir yang menentukan semuanya"},
+  {n:"05",c:"Mindset Kaya",t:"Satu kalimat yang ubah cara gue lihat uang: bukan 'gak mampu' tapi 'gimana caranya bisa mampu'"},
+  {n:"06",c:"Mindset Kaya",t:"Kenapa gaji naik tapi tabungan tetap nol — lifestyle inflation trap yang menjerat 67% profesional Indonesia"},
+  // ── EVERGREEN: Gaya Hidup Bebas / Freedom Lifestyle (07–09) ───────────
+  {n:"07",c:"Gaya Hidup Bebas",t:"Bayangin bangun di Bali, buka laptop, komisi afiliasi sudah masuk semalam — ini sistem yang bikin itu mungkin"},
+  {n:"08",c:"Gaya Hidup Bebas",t:"Digital nomad bukan privilege orang kaya: 4 sistem yang bisa siapa saja bangun mulai weekend ini"},
+  {n:"09",c:"Gaya Hidup Bebas",t:"Konten auto-post saat kamu tidur + afiliasi Klook & Traveloka earning tiap booking — setup lengkapnya"},
+  // ── EVERGREEN: Mitos vs Fakta / Myth Busting (10–12) ──────────────────
+  {n:"10",c:"Mitos Investasi",t:"MITOS: investasi itu untuk orang kaya. FAKTA: Bibit bisa mulai dari Rp10.000 — ini 5 mitos lainnya"},
+  {n:"11",c:"Mitos Investasi",t:"Semua orang bilang saham itu judi. Tapi index fund jangka panjang rata-rata +10%/tahun — datanya ada"},
+  {n:"12",c:"Mitos Investasi",t:"Nabung di bank 'lebih aman'? Bunga 2% vs inflasi 4.76% = kamu rugi Rp2.76 juta per Rp100 juta tiap tahun"},
+  // ── EVERGREEN: Tools Favorit / Tool Spotlight (13–15) ─────────────────
+  {n:"13",c:"Tools Favorit",t:"4 tools yang gue pakai tiap hari dengan biaya hampir nol: Claude AI, Notion, Canva, Make.com — review jujur"},
+  {n:"14",c:"Tools Favorit",t:"Tools gratis yang bisa hasilkan income: dari Claude AI buat konten sampai Make.com untuk automasi bisnis"},
+  {n:"15",c:"Tools Favorit",t:"Setup produktivitas creator finansial Indonesia yang naik 10x kerja dalam setengah waktu — stack lengkap"},
+  // ── CRISIS: Survival Budget (16–18) ───────────────────────────────────
+  {n:"16",c:"Krisis Ekonomi",t:"Rupiah Rp18.000/USD. Inflasi 4.76%. 5 langkah survival mode finansial yang harus dilakukan sekarang"},
+  {n:"17",c:"Krisis Ekonomi",t:"Emergency fund 6 bulan bukan pilihan — ini cara build-nya dari nol dalam 90 hari dengan gaji UMR"},
+  {n:"18",c:"Krisis Ekonomi",t:"Potong dulu, pikir belakangan: daftar lengkap pengeluaran yang harus dihilangkan saat krisis 2026"},
+  // ── CRISIS: Rupiah Hedge (19–21) ──────────────────────────────────────
+  {n:"19",c:"Lindungi Rupiah",t:"Rupiah 2020: Rp14.000. 2026: Rp18.000. Nilai uangmu turun 22% — 3 cara lindungi aset dari devaluasi"},
+  {n:"20",c:"Lindungi Rupiah",t:"Emas vs USD vs reksa dana dollar: perbandingan lengkap cara hedge rupiah melemah untuk pemula"},
+  {n:"21",c:"Lindungi Rupiah",t:"Setup Wise dalam 15 menit: rekening USD tanpa ke bank, bebas biaya konversi, proteksi dari rupiah jatuh"},
+  // ── CRISIS: Crisis Investing (22–24) ──────────────────────────────────
+  {n:"22",c:"Investasi Krisis",t:"Saat semua panik jual, orang cerdas beli: data IHSG 1998, 2008, 2020 — pola yang selalu berulang"},
+  {n:"23",c:"Investasi Krisis",t:"DCA saat market merah = beli diskon. Ini kalkulasi real berapa bedanya beli sekarang vs tunggu 'aman'"},
+  {n:"24",c:"Investasi Krisis",t:"Be greedy when others are fearful — cara implementasi quote Buffett dengan rekening Ajaib dari Rp100K"},
+  // ── CRISIS: Oil Shock Impact (25–27) ──────────────────────────────────
+  {n:"25",c:"Oil Shock",t:"Perang Iran-AS, Selat Hormuz terganggu, minyak $120/barrel — efek domino langsung ke dompetmu di Indonesia"},
+  {n:"26",c:"Oil Shock",t:"Indonesia impor 1.7 juta barrel/hari, produksi 860 ribu — kenapa oil shock pukul kita 2x lebih keras"},
+  {n:"27",c:"Oil Shock",t:"BBM naik → logistik mahal → pangan naik → daya beli turun: 3 langkah praktis hadapi efek domino minyak"},
+  // ── CRISIS: Side Hustle Krisis (28–30) ────────────────────────────────
+  {n:"28",c:"Side Hustle Krisis",t:"Satu sumber income di 2026 = berbahaya. PHK naik 34% Q1. Ini 4 side hustle yang bisa dimulai minggu ini"},
+  {n:"29",c:"Side Hustle Krisis",t:"Anton burnout bulan ke-3. Bella dapat Rp3.2 juta/bulan extra sambil kerja 9-5. Bedanya: sistem 1.5 jam/hari"},
+  {n:"30",c:"Side Hustle Krisis",t:"Freelance USD saat rupiah melemah = bonus otomatis: panduan daftar Upwork + Fiverr untuk pekerja Indonesia"},
+  // ── CRISIS: Wealth Redistribution (31–33) ─────────────────────────────
+  {n:"31",c:"Redistribusi Kekayaan",t:"Setiap krisis besar lahirkan miliarder baru — bukan karena luck, tapi karena mereka ada di sisi yang benar"},
+  {n:"32",c:"Redistribusi Kekayaan",t:"1998, 2008, 2020: pola redistribusi kekayaan yang sama berulang — posisikan diri kamu di 2026 ini"},
+  {n:"33",c:"Redistribusi Kekayaan",t:"Uang tidak hilang dalam krisis — ia berpindah dari tangan yang panik ke tangan yang siap. Mana kamu?"},
+  // ── CRISIS: Oil on Wallet (34–36) ─────────────────────────────────────
+  {n:"34",c:"Minyak & Dompet",t:"Kenapa harga minyak naik bikin SEMUA mahal — penjelasan efek domino yang jarang dijelaskan dengan benar"},
+  {n:"35",c:"Minyak & Dompet",t:"Stok sembako sekarang sebelum harga naik lagi: daftar barang yang demand-nya paling defensif saat krisis"},
+  {n:"36",c:"Minyak & Dompet",t:"Smart move in hard times: kurangi BBM, remote lebih banyak, invest di sektor energi — action plan lengkap"},
+  // ── AI MONEY: AI Side Income (37–39) ──────────────────────────────────
+  {n:"37",c:"AI Income",t:"5 cara AI bisa hasilkan uang sekarang: copywriting Rp500rb-2jt/artikel, ebook, afiliasi, prompt engineering, template"},
+  {n:"38",c:"AI Income",t:"Jasa copywriting AI: dari Rp0 ke Rp9.75 juta/bulan — kasus nyata Reza yang kerja 3x lebih efisien dengan Claude"},
+  {n:"39",c:"AI Income",t:"Template Canva AI: buat sekali, jual berkali-kali di Tokopedia dan Etsy — panduan lengkap dari riset sampai listing"},
+  // ── AI MONEY: AI Automation Income (40–42) ────────────────────────────
+  {n:"40",c:"AI Automation",t:"Log tadi pagi: [1/4] Token valid ✅ [2/4] Content generated ✅ [3/4] Image uploaded ✅ [4/4] Published ✅ — gue tidur"},
+  {n:"41",c:"AI Automation",t:"Claude AI + Meta API + GitHub Actions = mesin konten otomatis: setup 1 weekend, jalan selamanya, biaya Rp65rb/bulan"},
+  {n:"42",c:"AI Automation",t:"Dari 0 ke Rp1.8 juta komisi afiliasi/bulan dalam 4 bulan: timeline real Instagram Agent @wealthymindset88"},
+  // ── AI MONEY: AI Reveal (43–45) ───────────────────────────────────────
+  {n:"43",c:"AI Reveal",t:"Jujur: konten ini 100% dibuat AI. Caption ditulis Claude, gambar dari Unsplash, dipublish Meta API — gue tidur"},
+  {n:"44",c:"AI Reveal",t:"Build in public: bulan ke-3 Instagram Agent — komisi masuk, error yang ditemuin, dan yang perlu diperbaiki"},
+  {n:"45",c:"AI Reveal",t:"Ini bukan curang. Ini masa depan content creation — dan kamu bisa punya sistem yang sama dalam 1 weekend"},
+  // ── AI MONEY: Future of Work (46–48) ──────────────────────────────────
+  {n:"46",c:"Masa Depan Kerja",t:"Data entry, copywriting basic, CS level 1: terancam AI. AI Trainer, prompt engineer, builder: aman dan tumbuh"},
+  {n:"47",c:"Masa Depan Kerja",t:"Yang recruiter lihat di 2026 bukan IPK atau pengalaman — tapi bukti kamu bisa leverage AI untuk hasil nyata"},
+  {n:"48",c:"Masa Depan Kerja",t:"Hendra shifting dari data entry ke business storytelling saat AI otomasi kantornya — salary naik 40% bukan turun"},
+  // ── AI MONEY: AI Tools Money (49–50) ──────────────────────────────────
+  {n:"49",c:"AI Tools Money",t:"Claude AI, Midjourney, Make.com, Skillshare: 4 tools yang bisa hasilkan uang langsung — bukan cuma produktivitas"},
+  {n:"50",c:"AI Tools Money",t:"AI bukan pengganti kamu — AI adalah leverage terbesar yang pernah ada. Yang belajar sekarang menang jauh"},
+  // ── CONTENT CATEGORIES (51–110) ───────────────────────────────────────
+  {n:"51",c:"Cheat Sheet",t:"CHEAT SHEET: Rumus alokasi gaji yang gak bikin bokek — simpan sebelum gajian berikutnya"},
+  {n:"52",c:"Cheat Sheet",t:"COPAS STRATEGI INI: Framework 4 rekening yang dipakai orang financial freedom sebelum 40"},
+  {n:"53",c:"Cheat Sheet",t:"RUMUS INVEST: Cara hitung berapa yang harus di-invest sekarang biar bisa pensiun kapan kamu mau"},
+  {n:"54",c:"Cheat Sheet",t:"SIMPAN INI: Template budget bulanan untuk gaji Rp4-8 juta — tinggal copy"},
+  {n:"55",c:"Cheat Sheet",t:"CHEAT SHEET AFILIASI: 15 program afiliasi Indonesia terbaik 2026"},
+  {n:"56",c:"Cheat Sheet",t:"RUMUS ANTI-BOKEK: Cara hitung financial freedom number dalam 5 menit"},
+  {n:"57",c:"Cheat Sheet",t:"SIMPAN & BAGIKAN: 6 pertanyaan sebelum buka rekening investasi — checklist lengkap"},
+  {n:"58",c:"Cheat Sheet",t:"COPAS FRAMEWORK: Cara audit keuangan bulanan dalam 30 menit"},
+  {n:"59",c:"How-To",t:"PANDUAN GAMPANG: Cara setup Instagram Agent — dari nol sampai live dalam 1 weekend"},
+  {n:"60",c:"How-To",t:"PANDUAN LENGKAP: Cara daftar 5 program afiliasi terbesar Indonesia dalam 1 hari"},
+  {n:"61",c:"How-To",t:"CARA GAMPANG: Mulai invest reksa dana pertama kali — dari download app sampai DCA otomatis"},
+  {n:"62",c:"How-To",t:"TUTORIAL SIMPEL: Setup Wise dalam 15 menit — rekening USD tanpa ke bank"},
+  {n:"63",c:"How-To",t:"PANDUAN ANTI-RIBET: Cara beli emas digital pertama kali — Tokopedia Emas vs Pegadaian Digital"},
+  {n:"64",c:"How-To",t:"CARA DAPET IDE KONTEN 30 hari ke depan dalam 1 jam — pakai AI, tinggal execute"},
+  {n:"65",c:"How-To",t:"STEP-BY-STEP: Dari bikin ebook sampai jual di Lynk.id — timeline realistisnya"},
+  {n:"66",c:"How-To",t:"PANDUAN GAMPANG INSTAGRAM SEO: 6 sinyal yang bikin konten finansialmu dicari orang"},
+  {n:"67",c:"Strategi",t:"COPAS STRATEGI INI: Cara bangun 3 stream income dalam 12 bulan — roadmap langsung diikuti"},
+  {n:"68",c:"Strategi",t:"STRATEGI KONTEN FINANSIAL: Cara posting di Instagram yang build trust dan income sekaligus"},
+  {n:"69",c:"Strategi",t:"FRAMEWORK ANTI-LIFESTYLE INFLATION: Rumus 30-70 yang dipakai saat gaji naik"},
+  {n:"70",c:"Strategi",t:"STRATEGI SIDE HUSTLE: Sistem 1.5 jam/hari yang bisa hasilkan Rp3 juta/bulan tambahan"},
+  {n:"71",c:"Strategi",t:"COPAS STRATEGI PORTOFOLIO: Alokasi 4 instrumen untuk pekerja gaji Rp5-15 juta dari nol"},
+  {n:"72",c:"Strategi",t:"FRAMEWORK KEPUTUSAN FINANSIAL: 3 pertanyaan wajib sebelum pembelian di atas Rp500rb"},
+  {n:"73",c:"Strategi",t:"STRATEGI ANTI-KRISIS: 90-hari action plan sebelum gelombang PHK berikutnya"},
+  {n:"74",c:"Strategi",t:"COPAS RUMUS INI: Cara hitung apakah kamu on track finansial untuk usia sekarang"},
+  {n:"75",c:"Data",t:"200 hari ke depan: mulai invest hari ini vs 6 bulan lagi — bedanya angka yang bikin sakit"},
+  {n:"76",c:"Data",t:"Rp10.000/hari vs Rp300.000/bulan dalam 20 tahun — hasilnya sama tapi satu cara lebih gampang"},
+  {n:"77",c:"Data",t:"67% pekerja Gen-Z Indonesia habiskan gaji dalam 15 hari — ini 3 pola yang selalu berulang"},
+  {n:"78",c:"Data",t:"Harga kopi kekinian vs reksa dana: dalam 10 tahun selisihnya Rp47 juta — ini hitungannya"},
+  {n:"79",c:"Data",t:"Mulai invest usia 22 vs 32 dengan jumlah sama — bedanya Rp1.2 miliar di usia 55"},
+  {n:"80",c:"Data",t:"Inflasi makan berapa persen uang kamu tiap tahun — tabel lengkap 2020-2030"},
+  {n:"81",c:"Data",t:"Berapa jam kerja yang kamu tukar untuk 10 barang yang paling sering dibeli impulsif"},
+  {n:"82",c:"Data",t:"3 dari 5 pekerja Indonesia tidak punya emergency fund — kamu ada di kelompok mana"},
+  {n:"83",c:"Insider",t:"Rahasia jam posting terbaik untuk konten finansial — data dari 500 akun creator Indonesia"},
+  {n:"84",c:"Insider",t:"Yang financial advisor gak pernah bilang soal reksa dana: 5 hal yang perlu kamu tahu"},
+  {n:"85",c:"Insider",t:"Cara kerja algoritma Shopee Afiliasi yang bikin komisi naik atau turun — insider tips"},
+  {n:"86",c:"Insider",t:"Rahasia compound interest yang jarang dijelaskan benar — kenapa kalkulator online terlalu optimis"},
+  {n:"87",c:"Insider",t:"Yang recruiter lihat pertama di kandidat era AI 2026 — bukan lagi IPK atau pengalaman"},
+  {n:"88",c:"Insider",t:"Cara bank menghasilkan uang dari tabunganmu — dan kenapa kamu yang harusnya dapat lebih"},
+  {n:"89",c:"Insider",t:"5 fitur Bibit/Ajaib yang hampir gak ada yang pakai padahal bisa naikin return signifikan"},
+  {n:"90",c:"Insider",t:"Rahasia FYP konten finansial: jam, format, dan hook yang paling sering masuk explore"},
+  {n:"91",c:"Versus",t:"Reksa dana vs Deposito vs Emas vs Tabungan biasa: tabel perbandingan lengkap pemula 2026"},
+  {n:"92",c:"Versus",t:"Shopee Afiliasi vs Tokopedia Afiliasi vs TikTok Shop Afiliasi: mana paling worth it pemula"},
+  {n:"93",c:"Versus",t:"Gaji 5 juta dikelola benar vs gaji 15 juta tidak: kondisi finansial 5 tahun kemudian"},
+  {n:"94",c:"Versus",t:"Claude AI vs ChatGPT vs Gemini untuk content creator Indonesia: mana yang paling worth it"},
+  {n:"95",c:"Versus",t:"Freelance lokal (Rupiah) vs internasional (USD): perbandingan real income setelah biaya"},
+  {n:"96",c:"Versus",t:"Invest saham individual vs reksa dana indeks: 10 tahun data — mana yang menang rata-rata"},
+  {n:"97",c:"Versus",t:"Kerja kantoran vs remote vs full freelance: perbandingan income, freedom, dan risiko"},
+  {n:"98",c:"Versus",t:"DCA setiap bulan vs lump sum setahun: mana hasilnya lebih baik dalam berbagai skenario"},
+  {n:"99",c:"Tools",t:"Setup lengkap kreator konten finansial: apps, tools, dan workflow akun 100K+ Indonesia"},
+  {n:"100",c:"Tools",t:"5 apps yang harus ada di HP kalau mau financial freedom sebelum 40"},
+  {n:"101",c:"Tools",t:"Tools gratis vs berbayar untuk content creator finansial: mana worth it, mana bisa diganti"},
+  {n:"102",c:"Tools",t:"Setup bio link page yang convert: struktur, urutan link, kata-kata yang bikin orang klik"},
+  {n:"103",c:"Tools",t:"Workflow 2 jam/hari untuk manage Instagram + side hustle sambil tetap kerja 9-5"},
+  {n:"104",c:"Tools",t:"Stack AI tools untuk pekerja yang mau naik income: dari Rp0/bulan sampai Rp500rb/bulan"},
+  {n:"105",c:"Tools",t:"Template Notion gratis untuk track investasi, side hustle, dan pengeluaran dalam 1 dashboard"},
+  {n:"106",c:"Series",t:"Part 1/4: Dari gaji 4.5 juta ke financial freedom — ini bulan pertamanya [true story]"},
+  {n:"107",c:"Series",t:"Update bulan ke-3 Instagram Agent: berapa komisi masuk, apa yang gak jalan, apa yang diubah"},
+  {n:"108",c:"Series",t:"30 hari challenge: gak beli apapun selain kebutuhan — ini yang gue pelajari"},
+  {n:"109",c:"Series",t:"Series: Audit keuangan live — gue cek kondisi finansial gue sendiri di depan kamu"},
+  {n:"110",c:"Series",t:"Week 1 setup Instagram Agent: error yang ditemuin, cara fixnya, progress pertama"},
+
+  // ── AI LITERACY (111–115) ─────────────────────────────────────────────────
+  {n:"111",c:"AI Literacy",t:"SIMPAN INI: Cara nulis prompt yang dapet hasil bagus dari Claude atau ChatGPT — 5 aturan wajib"},
+  {n:"112",c:"AI Literacy",t:"Prompt buruk vs prompt bagus: sebelum & sesudah yang bikin output AI naik 10x kualitasnya"},
+  {n:"113",c:"AI Literacy",t:"CHEAT SHEET PROMPT: template siap pakai untuk caption IG, email klien, dan rangkuman dokumen"},
+  {n:"114",c:"AI Literacy",t:"5 AI tools yang menghemat 10 jam kerja per minggu — Claude, Canva AI, Notion, Gemini, Make.com"},
+  {n:"115",c:"AI Literacy",t:"Trik AI yang hampir gak ada yang tahu: chain prompting, few-shot, persona — bedanya luar biasa"},
+  // ── LITERASI FINANSIAL (116–120) ──────────────────────────────────────────
+  {n:"116",c:"Literasi Finansial",t:"Rumus 50-30-20 versi Indonesia: adaptasi untuk gaji Rp4-15 juta dengan kiriman orang tua"},
+  {n:"117",c:"Literasi Finansial",t:"Bayar diri sendiri dulu sebelum bayar yang lain — konsep pay-yourself-first yang ubah segalanya"},
+  {n:"118",c:"Literasi Finansial",t:"Tangga investasi Indonesia: tabungan → deposito → reksa dana → saham → properti, mulai mana?"},
+  {n:"119",c:"Literasi Finansial",t:"FIRE Indonesia: butuh Rp4.5 miliar buat pensiun dini? Ini hitung-hitungan realnya per kota"},
+  {n:"120",c:"Literasi Finansial",t:"DCA Rp500rb/bulan selama 20 tahun di reksa dana = Rp494 juta — ini matematika sederhananya"},
+  // ── KEUANGAN KELUARGA (121–125) ───────────────────────────────────────────
+  {n:"121",c:"Keuangan Keluarga",t:"Cara ngobrol soal uang sama pasangan tanpa berantem — 3 aturan yang harus disepakati dulu"},
+  {n:"122",c:"Keuangan Keluarga",t:"Joint account vs rekening pisah vs hybrid: mana paling cocok untuk pasangan Indonesia 2026?"},
+  {n:"123",c:"Keuangan Keluarga",t:"Framework budget keluarga: income → tagihan tetap → anak → tabungan → darurat → belanja"},
+  {n:"124",c:"Keuangan Keluarga",t:"Biaya punya anak: dari hamil sampai kuliah — total angka yang bikin kamu perlu planning sekarang"},
+  {n:"125",c:"Keuangan Keluarga",t:"Asuransi jiwa berapa yang cukup untuk kepala keluarga? Rumus hitungnya yang sering disalahpahami"},
+  // ── LITERASI FINANSIAL ANAK (126–130) ─────────────────────────────────────
+  {n:"126",c:"Finansial Anak",t:"Ajarin anak soal uang dari usia 3 tahun — bukan soal nominal, tapi soal konsep yang tepat per usia"},
+  {n:"127",c:"Finansial Anak",t:"Sistem 3 celengan: belanja + nabung + berbagi — cara paling efektif kelola uang jajan anak SD"},
+  {n:"128",c:"Finansial Anak",t:"Uang jajan berapa yang wajar per usia? Angka realistis untuk Jakarta, Jogja, Surabaya"},
+  {n:"129",c:"Finansial Anak",t:"Rekening tabungan anak pertama: BRI Junio vs BCA TabunganKu vs Mandiri TabunganKu — perbandingan"},
+  {n:"130",c:"Finansial Anak",t:"Kesalahan orang tua soal uang yang tanpa sadar ditiru anak — dan cara koreksinya sekarang"},
+];
+
+const STYLES = [
+  {id:"A",name:"Networhic Dark",   bg:"#0A0A0A",ac:"#F2C94C",desc:"Cheat sheet, rumus, tips"},
+  {id:"B",name:"Clean Editorial",  bg:"#FAF6EF",ac:"#C9A84C",desc:"Mindset, filosofi uang"},
+  {id:"C",name:"Bold Contrast",    bg:"#0F0F0F",ac:"#F2EE44",desc:"Data kuat, angka besar"},
+  {id:"D",name:"Dark Tech",        bg:"#080B1A",ac:"#7B4FD8",desc:"AI, automasi, passive"},
+  {id:"E",name:"Data Infographic", bg:"#F5F5F5",ac:"#27AE60",desc:"Perbandingan, tabel"},
+  {id:"F",name:"Warm Earthy",      bg:"#1A0F0A",ac:"#C0714A",desc:"Lifestyle, nomad"},
+];
+
+const HOOKS = [
+  {id:"F1", name:"Angka Mengejutkan",    tpl:'"[X] orang Indonesia [fakta]. Kamu termasuk yang mana?"',          best:"Data-driven, statistik"},
+  {id:"F2", name:"Perbandingan Orang",   tpl:'"[Nama A] vs [Nama B]. Mulai sama. Hasilnya beda jauh."',          best:"Side hustle, invest"},
+  {id:"F3", name:"Waktu + Konsekuensi", tpl:'"[Durasi] lagi kalau gak mulai, kamu [akibat]."',                  best:"Invest, urgency"},
+  {id:"F4", name:"Kontra-Intuitif",     tpl:'"[Mitos umum] ternyata [fakta berlawanan]."',                      best:"Myth busting"},
+  {id:"F5", name:"Real Case Langsung",  tpl:'"[Nama], [usia] tahun. [Situasi]. [Waktu] kemudian: [hasil]."',   best:"Semua topik — paling versatile"},
+  {id:"F6", name:"Pertanyaan Reflektif",tpl:'"Kalau [situasi darurat] terjadi besok, berapa lama bertahan?"',  best:"Krisis, emergency fund"},
+  {id:"F7", name:"Cheat Sheet Hook",    tpl:'"SIMPAN INI: [X] [rumus] yang [manfaat] — gratis, langsung pakai."',best:"Save-worthy content"},
+  {id:"F8", name:"Mitos Bust",          tpl:'"Semua orang bilang [mitos]. Datanya bilang sebaliknya."',         best:"Mitos investasi"},
+  {id:"F9", name:"Insider Reveal",      tpl:'"Yang [pihak X] gak pernah bilang soal [topik]: [teaser]."',      best:"Insider tips"},
+  {id:"F10",name:"Urgency Data",        tpl:'"Per hari ini kamu kehilangan [X] karena [Y]. Ini cara stopnya."', best:"Inflasi, nilai uang"},
+];
+
+const CAT_COLORS = {
+  // Pillar 01-50 (evergreen + crisis + ai money original)
+  "Gerakan Uang":"#C9A84C","Mindset Kaya":"#C9A84C","Gaya Hidup Bebas":"#00C4E8",
+  "Mitos Investasi":"#F2EE44","Tools Favorit":"#C9A84C",
+  "Krisis Ekonomi":"#E8271A","Lindungi Rupiah":"#2DB56A","Investasi Krisis":"#C9A84C",
+  "Oil Shock":"#F07020","Side Hustle Krisis":"#F07020","Redistribusi Kekayaan":"#C9A84C","Minyak & Dompet":"#F07020",
+  "AI Income":"#7B4FD8","AI Automation":"#00C4E8","AI Reveal":"#00C4E8","Masa Depan Kerja":"#7B4FD8","AI Tools Money":"#7B4FD8",
+  // Pillar 51-110 (content categories)
+  "Cheat Sheet":"#C9A84C","How-To":"#00C4E8","Strategi":"#2DB56A","Data":"#F07020",
+  "Insider":"#B89EFF","Versus":"#E8271A","Tools":"#C9A84C","Series":"#7B4FD8",
+  // NEW Pillar 111-130 (from config.py update)
+  "AI Literacy":"#00C4E8","Literasi Finansial":"#2DB56A","Keuangan Keluarga":"#F07020","Finansial Anak":"#B89EFF"
+};
+const CATS = [...new Set(ANGLES.map(a=>a.c))];
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let mode = "A";
+let selectedScenario = null;
+let selectedAngle = "";
+let selectedStyle = "";
+let selectedHook = "";
+let angleFilter = "All";
+let apiKey = "";
+let igHandle = "@wealthymindset88";
+let canvaUrl = "https://www.canva.com/create/instagram-posts/";
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+function init() {
+  // Load settings from localStorage
+  apiKey = localStorage.getItem("cm_apikey") || "";
+  igHandle = localStorage.getItem("cm_handle") || "@wealthymindset88";
+  canvaUrl = localStorage.getItem("cm_canva_url") || "https://www.canva.com/create/instagram-posts/";
+
+  // Pre-fill settings panel
+  document.getElementById("apiKeyInput").value = apiKey ? "sk-ant-***" : "";
+  document.getElementById("handleInput").value = igHandle;
+  document.getElementById("canvaUrlInput").value = canvaUrl;
+
+  updateKeyStatus();
+  renderScenarios();
+  renderSelectors("sc", "scSelectors");
+  renderSelectors("m", "mSelectors");
+  updatePills();
+  updateGenButton();
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────────────
+function openSettings() {
+  const overlay = document.getElementById("settingsOverlay");
+  overlay.classList.add("open");
+  if (apiKey) document.getElementById("apiKeyInput").value = apiKey;
+  document.getElementById("handleInput").value = igHandle;
+  document.getElementById("canvaUrlInput").value = canvaUrl;
+}
+function closeSettings() {
+  document.getElementById("settingsOverlay").classList.remove("open");
+}
+function saveSettings() {
+  const newKey = document.getElementById("apiKeyInput").value.trim();
+  const newHandle = document.getElementById("handleInput").value.trim();
+  const newCanva = document.getElementById("canvaUrlInput").value.trim();
+
+  if (newKey && !newKey.includes("***")) {
+    apiKey = newKey;
+    localStorage.setItem("cm_apikey", apiKey);
+  }
+  if (newHandle) { igHandle = newHandle; localStorage.setItem("cm_handle", igHandle); }
+  if (newCanva)  { canvaUrl = newCanva;  localStorage.setItem("cm_canva_url", canvaUrl); }
+
+  updateKeyStatus();
+  closeSettings();
+  updateGenButton();
+}
+function updateKeyStatus() {
+  const el = document.getElementById("keyStatus");
+  const icon = document.getElementById("keyStatusIcon");
+  const text = document.getElementById("keyStatusText");
+  const banner = document.getElementById("noKeyBanner");
+  if (apiKey) {
+    el.className = "sp-key-status set";
+    icon.textContent = "✓";
+    text.textContent = "API key sudah diset — siap generate";
+    banner.style.display = "none";
+  } else {
+    el.className = "sp-key-status unset";
+    icon.textContent = "○";
+    text.textContent = "API key belum diset";
+    banner.style.display = "block";
+  }
+}
+
+// ─── SCENARIOS ────────────────────────────────────────────────────────────────
+function renderScenarios() {
+  const grid = document.getElementById("scenarioGrid");
+  grid.innerHTML = SCENARIOS.map(sc => `
+    <div class="sc-card ${selectedScenario===sc.id?'active':''}" style="--current-color:${sc.color}" onclick="applyScenario('${sc.id}')">
+      <div class="sc-top">
+        <span class="sc-emoji">${sc.emoji}</span>
+        <span class="sc-name" style="color:${selectedScenario===sc.id?sc.color:'inherit'}">${sc.label}</span>
+        ${selectedScenario===sc.id?`<span style="margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:${sc.color}">✓</span>`:''}
+      </div>
+      <div class="sc-desc">${sc.topik}</div>
+      <div class="sc-tags">
+        <span class="sc-tag">Angle ${sc.angle}</span>
+        <span class="sc-tag">Style ${sc.style}</span>
+        <span class="sc-tag">Hook ${sc.hook}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function applyScenario(id) {
+  const sc = SCENARIOS.find(s=>s.id===id);
+  if (!sc) return;
+  selectedScenario = id;
+  selectedAngle = sc.angle;
+  selectedStyle = sc.style;
+  selectedHook = sc.hook;
+  document.getElementById("scTopik").value = sc.topik;
+  document.getElementById("scKasus").value = sc.kasus;
+  document.getElementById("scIsu").value = sc.isu;
+  renderScenarios();
+  renderSelectors("sc","scSelectors");
+  updatePills();
+  updateGenButton();
+}
+
+// ─── SELECTORS (Angle + Style + Hook) ─────────────────────────────────────────
+function renderSelectors(prefix, containerId) {
+  const container = document.getElementById(containerId);
+  const stepOffset = prefix === "sc" ? 3 : 2;
+
+  // Filtered angles
+  const filtered = ANGLES.filter(a =>
+    (angleFilter==="All" || a.c===angleFilter)
+  );
+
+  container.innerHTML = `
+    <!-- ANGLE -->
+    <div class="card">
+      <div class="card-title">${"0"+(stepOffset)} Angle ${prefix==="sc"?'<span class="card-note">— sudah dipilih, bisa diganti</span>':''}</div>
+      <input class="angle-search" placeholder="🔍 Cari angle atau nomor..." oninput="filterAngles(this.value,'${prefix}','${containerId}')">
+      <div class="cat-row">
+        <button class="cat-btn ${angleFilter==='All'?'active':''}" style="--cat-col:#C9A84C" onclick="setCat('All','${prefix}','${containerId}')">All</button>
+        ${CATS.map(cat=>`<button class="cat-btn ${angleFilter===cat?'active':''}" style="--cat-col:${CAT_COLORS[cat]}" onclick="setCat('${cat}','${prefix}','${containerId}')">${cat}</button>`).join("")}
+      </div>
+      <div class="angle-grid" id="${prefix}AngleGrid">
+        ${filtered.map(a => {
+          const col = CAT_COLORS[a.c]||"#C9A84C";
+          const isSel = selectedAngle===a.n;
+          return `<div class="a-card ${isSel?'sel':''}" style="--a-col:${col};${isSel?`border-color:${col};background:${col}14`:''}" onclick="selectAngle('${a.n}','${prefix}','${containerId}')">
+            <div class="a-num" style="color:${col}">[${a.n}] <span class="a-cat" style="background:${col}18;color:${col}">${a.c}</span></div>
+            <div class="a-text">${a.t}</div>
+          </div>`;
+        }).join("")}
+      </div>
+      ${selectedAngle ? `<div class="angle-selected">✓ [${selectedAngle}] ${ANGLES.find(a=>a.n===selectedAngle)?.t||""}</div>` : ""}
+    </div>
+
+    <!-- VISUAL STYLE -->
+    <div class="card">
+      <div class="card-title">${"0"+(stepOffset+1)} Visual Style ${prefix==="sc"?'<span class="card-note">— sudah dipilih, bisa diganti</span>':''}</div>
+      <div class="style-grid">
+        ${STYLES.map(st => {
+          const isSel = selectedStyle===st.id;
+          return `<div class="style-card ${isSel?'sel':''}" onclick="selectStyle('${st.id}','${prefix}','${containerId}')">
+            <div class="style-preview" style="background:${st.bg};color:${st.ac}">${st.id}</div>
+            <div class="style-info">
+              <div class="style-id" style="color:${isSel?'#C9A84C':'rgba(250,250,250,.68)'}">${st.id} — ${st.name}</div>
+              <div class="style-desc">${st.desc}</div>
+              <div class="style-dots">
+                <div class="style-dot" style="background:${st.bg};border:1px solid rgba(255,255,255,.15)"></div>
+                <div class="style-dot" style="background:${st.ac}"></div>
+              </div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+
+    <!-- HOOK FORMULA -->
+    <div class="card">
+      <div class="card-title">${"0"+(stepOffset+2)} Hook Formula ${prefix==="sc"?'<span class="card-note">— sudah dipilih, bisa diganti</span>':''}</div>
+      <div class="hook-list">
+        ${HOOKS.map(h => {
+          const isSel = selectedHook===h.id;
+          return `<div class="hook-card ${isSel?'sel':''}" onclick="selectHook('${h.id}','${prefix}','${containerId}')">
+            <div class="hook-head">
+              <span><span class="hook-id">${h.id}</span><span class="hook-name">${h.name}</span></span>
+              ${isSel?`<span class="hook-check">✓ DIPILIH</span>`:''}
+            </div>
+            <div class="hook-tpl">${h.tpl}</div>
+            <div class="hook-best">💡 ${h.best}</div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>
+  `;
+}
+
+function filterAngles(q, prefix, containerId) {
+  const filtered = ANGLES.filter(a =>
+    (angleFilter==="All"||a.c===angleFilter) &&
+    (a.t.toLowerCase().includes(q.toLowerCase())||a.n.includes(q))
+  );
+  document.getElementById(prefix+"AngleGrid").innerHTML = filtered.map(a => {
+    const col = CAT_COLORS[a.c]||"#C9A84C";
+    const isSel = selectedAngle===a.n;
+    return `<div class="a-card ${isSel?'sel':''}" style="--a-col:${col};${isSel?`border-color:${col};background:${col}14`:''}" onclick="selectAngle('${a.n}','${prefix}','${containerId}')">
+      <div class="a-num" style="color:${col}">[${a.n}] <span class="a-cat" style="background:${col}18;color:${col}">${a.c}</span></div>
+      <div class="a-text">${a.t}</div>
+    </div>`;
+  }).join("") || `<div style="grid-column:1/-1;text-align:center;padding:20px;font-family:'DM Mono',monospace;font-size:14px;color:var(--w45)">Tidak ditemukan</div>`;
+}
+
+function setCat(cat, prefix, containerId) {
+  angleFilter = cat;
+  renderSelectors(prefix, containerId);
+}
+function selectAngle(n, prefix, containerId) { selectedAngle=n; renderSelectors(prefix,containerId); updatePills(); updateGenButton(); }
+function selectStyle(id, prefix, containerId) { selectedStyle=id; renderSelectors(prefix,containerId); updatePills(); updateGenButton(); }
+function selectHook(id, prefix, containerId)  { selectedHook=id;  renderSelectors(prefix,containerId); updatePills(); updateGenButton(); }
+
+// ─── MODE SWITCHING ───────────────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  document.getElementById("modeASection").style.display = m==="A"?"block":"none";
+  document.getElementById("modeCSection").style.display = m==="C"?"block":"none";
+  document.getElementById("modeMSection").style.display = m==="M"?"block":"none";
+  document.getElementById("modeA").className = "mode-btn" + (m==="A"?" active-a":"");
+  document.getElementById("modeC").className = "mode-btn" + (m==="C"?" active-c":"");
+  document.getElementById("modeM").className = "mode-btn" + (m==="M"?" active-m":"");
+  const steps = {A:5,C:2,M:5};
+  document.getElementById("genStepLabel").textContent = "0"+steps[m]+" Generate";
+  updatePills();
+  updateGenButton();
+}
+
+// ─── PILLS + PROGRESS ─────────────────────────────────────────────────────────
+function getFormValues() {
+  const topik = mode==="A" ? document.getElementById("scTopik").value.trim()
+              : mode==="C" ? document.getElementById("aiTopik").value.trim()
+              : document.getElementById("mTopik").value.trim();
+  const kasus = mode==="A" ? document.getElementById("scKasus").value.trim()
+              : mode==="C" ? "AI_GENERATE"
+              : document.getElementById("mKasus").value.trim();
+  return { topik, kasus };
+}
+
+function updatePills() {
+  const {topik, kasus} = getFormValues();
+  const a = ANGLES.find(a=>a.n===selectedAngle);
+  const s = STYLES.find(s=>s.id===selectedStyle);
+  const h = HOOKS.find(h=>h.id===selectedHook);
+
+  let checks, pillsData;
+  if (mode==="C") {
+    checks = [!!topik];
+    pillsData = [
+      {label:topik||"Topik belum diisi",ok:!!topik,col:"#C9A84C"},
+      {label:"AI pilih angle otomatis",ok:true,col:"#B89EFF"},
+      {label:"AI pilih style otomatis",ok:true,col:"#B89EFF"},
+      {label:"AI pilih hook otomatis",ok:true,col:"#B89EFF"},
+    ];
+  } else {
+    checks = [!!topik,!!selectedAngle,!!selectedStyle,!!selectedHook,!!kasus];
+    pillsData = [
+      {label:topik||"Topik belum diisi",ok:!!topik,col:"#C9A84C"},
+      {label:a?`Angle [${a.n}]`:"Angle belum dipilih",ok:!!selectedAngle,col:CAT_COLORS[a?.c]||"#C9A84C"},
+      {label:s?`Style ${s.id}`:"Style belum dipilih",ok:!!selectedStyle,col:s?.ac||"#C9A84C"},
+      {label:h?h.id:"Hook belum dipilih",ok:!!selectedHook,col:"#C9A84C"},
+      {label:kasus?"Kasus terisi":"Kasus belum diisi",ok:!!kasus,col:"#C9A84C"},
+    ];
+  }
+
+  // Progress dots
+  const done = checks.filter(Boolean).length;
+  for(let i=1;i<=5;i++) document.getElementById("p"+i).className = "hpdot"+(i<=done?" on":"");
+
+  // Pills
+  document.getElementById("pillsRow").innerHTML = pillsData.map(p=>
+    `<div class="pill ${p.ok?'ok':''}" style="${p.ok?`--pill-col:${p.col}`:''}">
+      ${p.ok?"✓ ":"○ "}${p.label}
+    </div>`
+  ).join("");
+}
+
+function updateGenButton() {
+  const {topik,kasus} = getFormValues();
+  const btn = document.getElementById("genBtn");
+  const hint = document.getElementById("genHint");
+  const ready = apiKey && (mode==="C" ? !!topik : (!!topik && !!selectedAngle && !!selectedStyle && !!selectedHook && !!kasus));
+  btn.className = "gen-btn " + (ready?"ready":"disabled");
+  btn.onclick = ready ? generate : null;
+  if (!apiKey) hint.textContent = "Set API key dulu (pojok kanan atas ⚙)";
+  else if (!ready) hint.textContent = mode==="C" ? "Ketik topik dulu, sisanya AI urus" : "Lengkapi semua field yang dibutuhkan";
+  else hint.textContent = "";
+}
+
+// ─── BUILD PROMPT ─────────────────────────────────────────────────────────────
+function buildPrompt() {
+  const topik = mode==="A" ? document.getElementById("scTopik").value.trim()
+              : mode==="C" ? document.getElementById("aiTopik").value.trim()
+              : document.getElementById("mTopik").value.trim();
+  const format = mode==="A" ? document.getElementById("scFormat").value
+               : mode==="C" ? document.getElementById("aiFormat").value
+               : document.getElementById("mFormat").value;
+  const jumlah = mode==="A" ? document.getElementById("scJumlah").value
+               : mode==="C" ? document.getElementById("aiJumlah").value
+               : document.getElementById("mJumlah").value;
+  const kasus = mode==="A" ? document.getElementById("scKasus").value.trim()
+              : mode==="M" ? document.getElementById("mKasus").value.trim()
+              : null;
+  const isu   = mode==="A" ? document.getElementById("scIsu").value.trim()
+              : mode==="M" ? document.getElementById("mIsu").value.trim()
+              : null;
+
+  const a = ANGLES.find(a=>a.n===selectedAngle);
+  const s = STYLES.find(s=>s.id===selectedStyle);
+  const h = HOOKS.find(h=>h.id===selectedHook);
+  const isAI = mode==="C";
+  const handle = igHandle || "@wealthymindset88";
+
+  return `Kamu adalah creative strategist dan copywriter spesialis konten Instagram untuk audiens pekerja Indonesia usia 22-38 tahun.
+
+Tugasmu menghasilkan DUA output sekaligus:
+1. CANVA AI PROMPT — untuk generate carousel Instagram
+2. INSTAGRAM CAPTION — siap posting
+
+TOPIK        : ${topik}
+FORMAT       : ${format} (${format==="FEED"?"1080×1080px":"1080×1920px"})
+ANGLE        : ${a?`[${a.n}] ${a.t}`:"[AI pilih angle terbaik untuk topik finansial Indonesia ini]"}
+CONTOH KASUS : ${kasus||"[AI generate contoh kasus realistis — nama Indonesia, usia 22-35, angka spesifik dalam Rupiah]"}
+ISU TERKINI  : ${isu||"[AI pilih isu terkini relevan: inflasi 4.76%, PHK naik 34%, Rupiah Rp18.000/USD, atau lainnya]"}
+JUMLAH SLIDE : ${jumlah}
+HANDLE       : ${handle}
+
+VISUAL STYLE : ${s?`${s.id} "${s.name}" | BG: ${s.bg} | Accent: ${s.ac}`:"[AI pilih style terbaik: A=Networhic Dark, B=Clean Editorial, C=Bold Contrast, D=Dark Tech, E=Data Infographic, F=Warm Earthy]"}
+${format==="REELS"?"FORMAT REELS: 1080×1920px, whitespace vertikal lebih banyak, teks lebih besar, maks 3-4 baris body, progress indicator atas":"FORMAT FEED: 1080×1080px"}
+HOOK FORMULA : ${h?`${h.id} "${h.name}": ${h.tpl}`:"[AI pilih hook terbaik: F1=Angka, F2=Perbandingan, F3=Waktu, F4=Kontra-Intuitif, F5=Real Case, F6=Reflektif, F7=Cheat Sheet, F8=Mitos, F9=Insider, F10=Urgency]"}
+
+ATURAN KONTEN:
+- Tone: santai, gaul, kayak tips dari teman. No hard selling. No "Yuk beli/daftar".
+- Angka harus SANGAT spesifik: bukan "banyak" tapi "Rp3.2 juta", bukan "meningkat" tapi "+34%".
+- Contoh kasus harus terasa nyata: nama Indonesia, usia konkret, situasi relatable.
+- Educational first, selalu.
+
+STRUKTUR SLIDE:
+SLIDE 1: Hook — gunakan formula hook yang dipilih/direkomendasikan
+SLIDE 2: Konteks + real case + isu terkini
+SLIDE 3–${parseInt(jumlah)-2}: Tips (nomor 01,02,03... + headline max 8 kata + body dengan angka spesifik)
+SLIDE ${parseInt(jumlah)-1}: Reinforcement — satu kalimat powerful, grounded bukan toxic positivity
+SLIDE ${jumlah}: CTA diskusi — pertanyaan mudah dijawab, BUKAN suruh beli, tutup "di komentar 👇"
+
+CAPTION STRUKTUR (urutan persis):
+[OPENING] Gunakan template hook formula — BUKAN "Hai teman-teman!"
+[DETAIL] 3-5 baris, satu ide per baris, gunakan →, maks 1 emoji per paragraf
+[PIVOT] "Bukan tentang [X]. Tentang [Y]."
+[CTA] Pertanyaan 1-5 kata, DILARANG beli/daftar/klik, tutup "di komentar 👇"
+[HASHTAG] Tepat 5: #TagNiche #TagTopik #TagAudiens #TagTren2026 ${handle}
+Total caption: 150-250 kata.
+
+Output PERSIS dalam format ini:
+━━━ 🎨 CANVA AI PROMPT ━━━
+[canva prompt lengkap — visual style, warna, font, semua slide]
+
+━━━ 📝 INSTAGRAM CAPTION ━━━
+[caption siap posting]`;
+}
+
+// ─── GENERATE ─────────────────────────────────────────────────────────────────
+async function generate() {
+  if (!apiKey) { openSettings(); return; }
+  const btn = document.getElementById("genBtn");
+  btn.className = "gen-btn loading";
+  btn.innerHTML = '<div class="spinner"></div>Generating...';
+  btn.onclick = null;
+  document.getElementById("errBox").style.display = "none";
+  document.getElementById("outputArea").innerHTML = "";
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 4096,
+        messages: [{ role: "user", content: buildPrompt() }]
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+    const text = data.content?.[0]?.text || "";
+    const canvaMatch   = text.match(/━━━\s*🎨\s*CANVA AI PROMPT\s*━━━([\s\S]*?)(?=━━━|$)/i);
+    const captionMatch = text.match(/━━━\s*📝\s*INSTAGRAM CAPTION\s*━━━([\s\S]*?)$/i);
+
+    const canvaTxt   = canvaMatch?.[1]?.trim() || text;
+    const captionTxt = captionMatch?.[1]?.trim() || "";
+
+    renderOutput(canvaTxt, captionTxt);
+
+  } catch(e) {
+    document.getElementById("errBox").textContent = "⚠ " + (e.message || "Error. Coba lagi.");
+    document.getElementById("errBox").style.display = "block";
+  }
+
+  btn.className = "gen-btn ready";
+  btn.innerHTML = "⚡ Generate Canva Prompt + Caption";
+  btn.onclick = generate;
+}
+
+// ─── RENDER OUTPUT ────────────────────────────────────────────────────────────
+function renderOutput(canvaTxt, captionTxt) {
+  const area = document.getElementById("outputArea");
+  area.innerHTML = `
+    ${canvaTxt ? `
+    <div class="out-card" style="background:var(--bk2);border:1px solid rgba(123,79,216,.3)">
+      <div class="out-head" style="background:var(--bk3);border-bottom:1px solid rgba(123,79,216,.15)">
+        <span class="out-label" style="color:#B89EFF">🎨 Canva AI Prompt</span>
+        <div class="out-actions">
+          <button class="copy-btn canva-copy" id="copyCanva" onclick="copyText('canva','copyCanva')">Copy Prompt</button>
+          <a class="open-canva" href="${canvaUrl}" target="_blank" onclick="copyAndOpen('canva')">↗ Buka Canva AI</a>
+        </div>
+      </div>
+      <div class="out-body" id="canvaBody" style="color:rgba(250,250,250,.8)">${escHtml(canvaTxt)}</div>
+    </div>` : ""}
+
+    ${captionTxt ? `
+    <div class="out-card" style="background:var(--bk2);border:1px solid rgba(201,168,76,.2);animation-delay:.12s">
+      <div class="out-head" style="background:var(--bk3);border-bottom:1px solid rgba(201,168,76,.1)">
+        <span class="out-label" style="color:var(--gl)">📝 Instagram Caption</span>
+        <div class="out-actions">
+          <button class="copy-btn caption-copy" id="copyCaption" onclick="copyText('caption','copyCaption')">Copy Caption</button>
+        </div>
+      </div>
+      <div class="out-body" id="captionBody" style="color:rgba(250,250,250,.8)">${escHtml(captionTxt)}</div>
+    </div>` : ""}
+
+    <div class="reset-row">
+      <button class="reset-btn secondary" onclick="resetOutput()">← Reset Output</button>
+      <button class="reset-btn primary" onclick="resetScenario()">↺ Ganti Skenario</button>
+    </div>
+  `;
+  area.scrollIntoView({behavior:"smooth",block:"start"});
+
+  // Store for copy
+  window._canvaTxt = canvaTxt;
+  window._captionTxt = captionTxt;
+}
+
+function escHtml(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+function copyText(type, btnId) {
+  const text = type==="canva" ? window._canvaTxt : window._captionTxt;
+  navigator.clipboard.writeText(text).then(()=>{
+    const btn = document.getElementById(btnId);
+    const orig = btn.textContent;
+    btn.textContent = "✓ Copied!";
+    btn.classList.add("done");
+    setTimeout(()=>{ btn.textContent=orig; btn.classList.remove("done"); }, 2200);
+  });
+}
+
+function copyAndOpen(type) {
+  if (window._canvaTxt) navigator.clipboard.writeText(window._canvaTxt);
+  // canva opens via the href
+}
+
+function resetOutput() {
+  document.getElementById("outputArea").innerHTML = "";
+  document.getElementById("errBox").style.display = "none";
+}
+
+function resetScenario() {
+  selectedScenario = null;
+  selectedAngle = "";
+  selectedStyle = "";
+  selectedHook = "";
+  document.getElementById("scTopik").value = "";
+  document.getElementById("scKasus").value = "";
+  document.getElementById("scIsu").value = "";
+  renderScenarios();
+  renderSelectors("sc","scSelectors");
+  resetOutput();
+  updatePills();
+  updateGenButton();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+// ─── START ────────────────────────────────────────────────────────────────────
+window.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
